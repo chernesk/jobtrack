@@ -49,7 +49,7 @@ group :development do
 end
 
 gem "vite_rails", "~> 3.11"
-gem "inertia_rails", "~> 3.23"
+gem "inertia_rails", "~> 3.24"
 
 gem "rspec-rails", "~> 8.1", groups: [ :development, :test ]
 gem "factory_bot_rails", "~> 6.5", groups: [ :development, :test ]
