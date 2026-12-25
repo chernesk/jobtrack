@@ -1,4 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { AnchorHTMLAttributes } from "react";
 import { vi } from "vitest";
 
@@ -303,6 +304,37 @@ describe("Home/Index (dashboard)", () => {
       );
       expect(within(section).getByText(/Last checked Oct 1, 2026/)).toBeInTheDocument();
       expect(within(section).getByText(/Never checked/)).toBeInTheDocument();
+    });
+
+    const many = (count: number) =>
+      Array.from({ length: count }, (_, i) =>
+        opportunity(i + 1, `Company ${i + 1}`, "recommended"),
+      );
+
+    const rows = () =>
+      within(screen.getByRole("region", { name: "Postings to re-check" })).queryAllByRole(
+        "listitem",
+      );
+
+    it("shows the first five, with a button to show the rest and hide them again", async () => {
+      render(<Index {...props({ stale_postings: many(8) })} />);
+      expect(rows()).toHaveLength(5);
+
+      const button = screen.getByRole("button", { name: "Show all 8" });
+      expect(button).toHaveAttribute("aria-expanded", "false");
+      await userEvent.click(button);
+      expect(rows()).toHaveLength(8);
+      expect(button).toHaveAttribute("aria-expanded", "true");
+
+      await userEvent.click(screen.getByRole("button", { name: "Show fewer" }));
+      expect(rows()).toHaveLength(5);
+    });
+
+    it("has no button when five or fewer are stale", () => {
+      render(<Index {...props({ stale_postings: many(5) })} />);
+
+      expect(rows()).toHaveLength(5);
+      expect(screen.queryByRole("button", { name: /Show/ })).not.toBeInTheDocument();
     });
 
     it("says so when every posting is up to date", () => {
