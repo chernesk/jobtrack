@@ -162,6 +162,95 @@ describe("Home/Index (dashboard)", () => {
     });
   });
 
+  describe("funnel bars", () => {
+    const funnel: Funnel = {
+      total_applied: 12,
+      applied: 8,
+      talking: 2,
+      interviewing: 1,
+      offer: 0,
+      rejected: 1,
+      closed_other: 0,
+    };
+
+    const bar = (name: RegExp) =>
+      within(screen.getByRole("link", { name })).getByTestId("funnel-bar");
+
+    it("sizes each bar against the largest stage", () => {
+      render(<Index {...props({ funnel })} />);
+
+      expect(bar(/Awaiting reply/)).toHaveStyle({ width: "100%" });
+      expect(bar(/Talking/)).toHaveStyle({ width: "25%" });
+      expect(bar(/Offer/)).toHaveStyle({ width: "0%" });
+    });
+
+    it("draws empty bars when nothing has been applied to", () => {
+      render(<Index {...props()} />);
+
+      expect(bar(/Awaiting reply/)).toHaveStyle({ width: "0%" });
+    });
+
+    it("colors each bar to match its status badge", () => {
+      render(<Index {...props({ funnel })} />);
+
+      expect(bar(/Awaiting reply/)).toHaveClass("bg-cyan-500");
+      expect(bar(/Talking/)).toHaveClass("bg-indigo-500");
+      expect(bar(/Interviewing/)).toHaveClass("bg-amber-500");
+      expect(bar(/Offer/)).toHaveClass("bg-emerald-500");
+      expect(bar(/Rejected/)).toHaveClass("bg-slate-400");
+    });
+
+    it("picks out the total in the logo's indigo", () => {
+      render(<Index {...props({ funnel })} />);
+
+      expect(screen.getByText("Applied in total").parentElement).toHaveClass("bg-indigo-600");
+    });
+  });
+
+  describe("on a phone", () => {
+    const due = opportunity(1, "Wayne Textiles", "talking", { follow_up_on: "2026-11-13" });
+    const stale = opportunity(2, "Initech", "recommended");
+
+    it("shows follow-ups, then the funnel, then the longer lists", () => {
+      render(<Index {...props()} />);
+
+      const region = (name: string) => screen.getByRole("region", { name });
+      expect(region("Follow-ups due")).toHaveClass("order-1", "sm:order-none");
+      expect(region("Search at a glance")).toHaveClass("order-2", "sm:order-none");
+      expect(region("Postings to re-check")).toHaveClass("order-3", "sm:order-none");
+      expect(region("Recent activity")).toHaveClass("order-4", "sm:order-none");
+      // Below `sm` the pair's wrapper steps aside, so each section can be ordered.
+      expect(region("Follow-ups due").parentElement).toHaveClass("contents", "sm:grid");
+    });
+
+    it("stacks the badge and date under the company and role", () => {
+      render(<Index {...props({ follow_ups_due: [due], stale_postings: [stale] })} />);
+
+      for (const item of screen.getAllByRole("listitem").filter((li) => li.closest("section"))) {
+        if (!item.textContent?.match(/Wayne|Initech/)) continue;
+        expect(item).toHaveClass("flex-col", "sm:flex-row");
+      }
+    });
+  });
+
+  it("edges overdue follow-ups in amber, but not ones due today", () => {
+    render(
+      <Index
+        {...props({
+          follow_ups_due: [
+            opportunity(1, "Wayne Textiles", "talking", { follow_up_on: "2026-11-13" }),
+            opportunity(2, "Hooli Maps", "contacted", { follow_up_on: "2026-11-15" }),
+          ],
+        })}
+      />,
+    );
+
+    const section = screen.getByRole("region", { name: "Follow-ups due" });
+    const [overdue, dueToday] = within(section).getAllByRole("listitem");
+    expect(overdue).toHaveClass("border-l-amber-500");
+    expect(dueToday).not.toHaveClass("border-l-amber-500");
+  });
+
   describe("follow-ups due", () => {
     it("lists them, saying how overdue each is", () => {
       render(

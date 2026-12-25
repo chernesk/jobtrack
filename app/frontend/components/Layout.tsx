@@ -36,13 +36,13 @@ export default function Layout({ children, wide = false }: LayoutProps) {
       <header className="border-b border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
         <nav
           aria-label="Main"
-          className={`mx-auto flex items-center gap-6 px-6 py-3 ${wide ? "max-w-[110rem]" : "max-w-6xl"}`}
+          className={`mx-auto flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-6 ${wide ? "max-w-[110rem]" : "max-w-6xl"}`}
         >
           <Link href="/" className="flex items-center gap-2 text-lg font-semibold">
             <LogoMark />
             JobTrack
           </Link>
-          <ul className="flex flex-1 gap-4">
+          <ul className="order-last flex w-full gap-3 sm:gap-4 sm:order-none sm:w-auto sm:flex-1">
             {NAV_ITEMS.map((item) => (
               <li key={item.href}>
                 <Link
@@ -59,19 +59,27 @@ export default function Layout({ children, wide = false }: LayoutProps) {
               </li>
             ))}
           </ul>
-          <ThemeToggle />
-          {auth.user && (
-            <div className="flex items-center gap-3 text-sm text-slate-600 dark:text-slate-400">
-              <span>{auth.user.email_address}</span>
-              <Button variant="secondary" onClick={() => router.delete("/session")}>
-                Sign out
-              </Button>
-            </div>
-          )}
+          <div className="ml-auto flex items-center gap-2 text-sm text-slate-600 sm:gap-3 dark:text-slate-400">
+            <ThemeToggle className="max-sm:px-2.5" />
+            {auth.user && (
+              <>
+                <span className="hidden lg:inline">{auth.user.email_address}</span>
+                <Button
+                  variant="secondary"
+                  className="max-sm:px-2.5"
+                  onClick={() => router.delete("/session")}
+                >
+                  Sign out
+                </Button>
+              </>
+            )}
+          </div>
         </nav>
       </header>
 
-      <main className={`mx-auto px-6 py-8 ${wide ? "max-w-[110rem]" : "max-w-6xl"}`}>
+      <main
+        className={`mx-auto px-4 py-6 sm:px-6 sm:py-8 ${wide ? "max-w-[110rem]" : "max-w-6xl"}`}
+      >
         {flash.notice && (
           <p
             role="status"

@@ -19,23 +19,24 @@ export default function Index({
     <Layout>
       <h1 className="text-2xl font-semibold">Dashboard</h1>
 
-      <div className="mt-6 space-y-8">
-        <section aria-labelledby="funnel-heading">
+      {/* On a phone, follow-ups come first: they are what you act on while out. */}
+      <div className="mt-6 flex flex-col gap-8">
+        <section aria-labelledby="funnel-heading" className="order-2 sm:order-none">
           <h2 id="funnel-heading" className="mb-3 text-base font-semibold">
             Search at a glance
           </h2>
           <FunnelSummary funnel={funnel} />
         </section>
 
-        <div className="grid gap-8 lg:grid-cols-2">
-          <section aria-labelledby="follow-ups-heading">
+        <div className="contents gap-8 sm:grid lg:grid-cols-2">
+          <section aria-labelledby="follow-ups-heading" className="order-1 sm:order-none">
             <h2 id="follow-ups-heading" className="mb-3 text-base font-semibold">
               Follow-ups due
             </h2>
             <FollowUpsDue opportunities={follow_ups_due} today={today} />
           </section>
 
-          <section aria-labelledby="stale-heading">
+          <section aria-labelledby="stale-heading" className="order-3 sm:order-none">
             <h2 id="stale-heading" className="mb-3 text-base font-semibold">
               Postings to re-check
             </h2>
@@ -43,7 +44,7 @@ export default function Index({
           </section>
         </div>
 
-        <section aria-labelledby="recent-heading">
+        <section aria-labelledby="recent-heading" className="order-4 sm:order-none">
           <h2 id="recent-heading" className="mb-3 text-base font-semibold">
             Recent activity
           </h2>

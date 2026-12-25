@@ -18,7 +18,14 @@ export default function FollowUpsDue({ opportunities, today }: FollowUpsDueProps
   return (
     <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white dark:divide-slate-700 dark:border-slate-700 dark:bg-slate-900">
       {opportunities.map((opportunity) => (
-        <li key={opportunity.id} className="flex items-center justify-between gap-4 px-4 py-3">
+        <li
+          key={opportunity.id}
+          className={`flex flex-col items-start gap-2 border-l-4 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 ${
+            opportunity.follow_up_on && opportunity.follow_up_on < today
+              ? "border-l-amber-500"
+              : "border-l-transparent"
+          }`}
+        >
           <div className="min-w-0">
             <Link href={`/opportunities/${opportunity.id}`} className="font-medium hover:underline">
               {opportunity.company}

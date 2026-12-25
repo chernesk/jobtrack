@@ -6,7 +6,7 @@ import Button from "./Button";
 // The initial value is read from <html>, where the pre-paint script already put
 // the right class (stored choice, else the OS setting). So React never has to
 // guess, and there is no effect and no flash.
-export default function ThemeToggle() {
+export default function ThemeToggle({ className }: { className?: string }) {
   const [theme, setTheme] = useState<Theme>(currentTheme);
   const next: Theme = theme === "dark" ? "light" : "dark";
 
@@ -16,7 +16,7 @@ export default function ThemeToggle() {
   }
 
   return (
-    <Button variant="secondary" onClick={toggle}>
+    <Button variant="secondary" className={className} onClick={toggle}>
       {next === "dark" ? "Dark mode" : "Light mode"}
     </Button>
   );

@@ -75,4 +75,21 @@ describe("Layout", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Saved.");
     expect(screen.getByRole("alert")).toHaveTextContent("Something broke.");
   });
+
+  describe("on a phone", () => {
+    it("gives the navigation its own row below the name and buttons", () => {
+      renderLayout();
+
+      const list = screen.getByRole("link", { name: "Board" }).closest("ul");
+      expect(list).toHaveClass("order-last", "w-full", "sm:order-none", "sm:w-auto");
+      expect(screen.getByRole("navigation", { name: "Main" })).toHaveClass("flex-wrap");
+    });
+
+    it("hides the signed-in email, keeping Sign out", () => {
+      renderLayout();
+
+      expect(screen.getByText("demo@example.com")).toHaveClass("hidden", "lg:inline");
+      expect(screen.getByRole("button", { name: "Sign out" })).toBeInTheDocument();
+    });
+  });
 });
