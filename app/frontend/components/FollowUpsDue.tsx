@@ -2,7 +2,6 @@ import { Link } from "@inertiajs/react";
 
 import { dueLabel } from "../lib/dates";
 import type { Opportunity } from "../types";
-import EmptyState from "./EmptyState";
 import StatusBadge from "./StatusBadge";
 
 interface FollowUpsDueProps {
@@ -12,7 +11,7 @@ interface FollowUpsDueProps {
 
 export default function FollowUpsDue({ opportunities, today }: FollowUpsDueProps) {
   if (opportunities.length === 0) {
-    return <EmptyState title="Nothing to follow up on" description="You're all caught up." />;
+    return <p className="text-sm text-slate-500 dark:text-slate-400">Nothing to follow up on</p>;
   }
 
   return (

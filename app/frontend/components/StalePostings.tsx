@@ -9,28 +9,42 @@ import StatusBadge from "./StatusBadge";
 
 interface StalePostingsProps {
   opportunities: Opportunity[];
+  // Full width: two columns on a large screen.
+  wide?: boolean;
 }
 
 // Enough to act on without pushing the rest of the dashboard out of reach.
 const PREVIEW_COUNT = 5;
+// Even, so the two columns of the wide layout end level.
+const WIDE_PREVIEW_COUNT = 6;
 
 // Postings not re-checked for a while: they may have filled or disappeared.
-export default function StalePostings({ opportunities }: StalePostingsProps) {
+export default function StalePostings({ opportunities, wide = false }: StalePostingsProps) {
   const [showAll, setShowAll] = useState(false);
 
   if (opportunities.length === 0) {
     return <EmptyState title="Postings are up to date" description="Nothing needs re-checking." />;
   }
 
-  const shown = showAll ? opportunities : opportunities.slice(0, PREVIEW_COUNT);
+  const previewCount = wide ? WIDE_PREVIEW_COUNT : PREVIEW_COUNT;
+  const shown = showAll ? opportunities : opportunities.slice(0, previewCount);
 
   return (
     <>
-      <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white dark:divide-slate-700 dark:border-slate-700 dark:bg-slate-900">
+      <ul
+        className={
+          wide
+            ? "grid overflow-hidden rounded-lg border border-slate-200 bg-white lg:grid-cols-2 dark:border-slate-700 dark:bg-slate-900"
+            : "divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white dark:divide-slate-700 dark:border-slate-700 dark:bg-slate-900"
+        }
+      >
         {shown.map((opportunity) => (
           <li
             key={opportunity.id}
-            className="flex flex-col items-start gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+            className={`flex flex-col items-start gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 ${
+              // Borders rather than `divide-y`, which would offset the second column.
+              wide ? "-mb-px border-b border-slate-200 lg:odd:border-r dark:border-slate-700" : ""
+            }`}
           >
             <div className="min-w-0">
               <Link
@@ -52,7 +66,7 @@ export default function StalePostings({ opportunities }: StalePostingsProps) {
           </li>
         ))}
       </ul>
-      {opportunities.length > PREVIEW_COUNT && (
+      {opportunities.length > previewCount && (
         <Button
           variant="secondary"
           className="mt-3 w-full"

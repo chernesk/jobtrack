@@ -311,13 +311,15 @@ describe("Home/Index (dashboard)", () => {
         opportunity(i + 1, `Company ${i + 1}`, "recommended"),
       );
 
+    const oneDue = [opportunity(100, "Due Co", "applied", { follow_up_on: "2026-11-15" })];
+
     const rows = () =>
       within(screen.getByRole("region", { name: "Postings to re-check" })).queryAllByRole(
         "listitem",
       );
 
     it("shows the first five, with a button to show the rest and hide them again", async () => {
-      render(<Index {...props({ stale_postings: many(8) })} />);
+      render(<Index {...props({ follow_ups_due: oneDue, stale_postings: many(8) })} />);
       expect(rows()).toHaveLength(5);
 
       const button = screen.getByRole("button", { name: "Show all 8" });
@@ -331,7 +333,7 @@ describe("Home/Index (dashboard)", () => {
     });
 
     it("has no button when five or fewer are stale", () => {
-      render(<Index {...props({ stale_postings: many(5) })} />);
+      render(<Index {...props({ follow_ups_due: oneDue, stale_postings: many(5) })} />);
 
       expect(rows()).toHaveLength(5);
       expect(screen.queryByRole("button", { name: /Show/ })).not.toBeInTheDocument();
@@ -341,6 +343,42 @@ describe("Home/Index (dashboard)", () => {
       render(<Index {...props()} />);
 
       expect(screen.getByText("Postings are up to date")).toBeInTheDocument();
+    });
+  });
+
+  describe("when nothing is due", () => {
+    const stale = Array.from({ length: 9 }, (_, i) =>
+      opportunity(i + 1, `Company ${i + 1}`, "recommended"),
+    );
+    const region = (name: string) => screen.getByRole("region", { name });
+
+    it("shrinks follow-ups to a single line", () => {
+      render(<Index {...props({ stale_postings: stale })} />);
+
+      const followUps = region("Follow-ups due");
+      expect(followUps).toHaveClass("flex");
+      expect(within(followUps).getByText("Nothing to follow up on")).toBeInTheDocument();
+      expect(screen.queryByText("You're all caught up.")).not.toBeInTheDocument();
+    });
+
+    it("gives the postings the full width, in two columns with six showing", () => {
+      render(<Index {...props({ stale_postings: stale })} />);
+
+      const postings = region("Postings to re-check");
+      expect(postings.parentElement).not.toHaveClass("lg:grid-cols-2");
+      expect(within(postings).getByRole("list")).toHaveClass("lg:grid-cols-2");
+      expect(within(postings).getAllByRole("listitem")).toHaveLength(6);
+      expect(within(postings).getByRole("button", { name: "Show all 9" })).toBeInTheDocument();
+    });
+
+    it("keeps them side by side when something is due", () => {
+      const due = opportunity(100, "Due Co", "applied", { follow_up_on: "2026-11-15" });
+      render(<Index {...props({ follow_ups_due: [due], stale_postings: stale })} />);
+
+      const postings = region("Postings to re-check");
+      expect(postings.parentElement).toHaveClass("lg:grid-cols-2");
+      expect(within(postings).getByRole("list")).not.toHaveClass("lg:grid-cols-2");
+      expect(within(postings).getAllByRole("listitem")).toHaveLength(5);
     });
   });
 
