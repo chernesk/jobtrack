@@ -55,7 +55,7 @@ Validations: required fields; `pay_max >= pay_min` when both present; `follow_up
 
 ## Pages
 
-1. **Dashboard** (`/`): counts by status, "follow-ups due" list (today or overdue), recent activity.
+1. **Dashboard** (`/`): the search at a glance (applied in total, then Awaiting reply, Talking, Interviewing, Offer and Rejected; "applied" means applied or later), "follow-ups due" (today or overdue), postings to re-check (not verified in 14 days), and a one-line-per-entry recent activity list.
 2. **Opportunities** (`/opportunities`): table with filters (status, kind), text search on company/role, sort by follow-up date.
 3. **Board** (`/board`): columns per status; drag a card to change status and order. Optimistic UI update; roll back with an error message if the server rejects it.
 4. **Opportunity detail** (`/opportunities/:id`): fields, pay range shown in the right unit, activity timeline, inline "add activity" form.

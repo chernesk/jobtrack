@@ -18,7 +18,7 @@ RSpec.describe "Archiving", type: :request do
       post session_path, params: { email_address: user.email_address, password: "password" }
     end
 
-    it "archives, then hides the record from the board, list and dashboard counts" do
+    it "archives, then hides the record from the board, list and dashboard funnel" do
       patch archive_opportunity_path(mistake)
       expect(response).to redirect_to(opportunities_path)
 
@@ -29,7 +29,7 @@ RSpec.describe "Archiving", type: :request do
       expect(response.parsed_body["props"]["opportunities"].pluck("company")).to eq([ "Keep Co" ])
 
       get root_path, headers: inertia
-      expect(response.parsed_body["props"]["counts"]["talking"]).to eq(1)
+      expect(response.parsed_body["props"]["funnel"]["talking"]).to eq(1)
     end
 
     it "lists only archived records with ?archived=1, and echoes the filter" do

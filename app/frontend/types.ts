@@ -153,11 +153,25 @@ export interface FeedActivity extends Activity {
   opportunity: { id: number; company: string };
 }
 
+// "Applied" means applied or later: the stages from Applied onward plus rejections.
+// Other closed reasons (withdrew, posting closed, ...) are counted apart and left out of the total.
+export interface Funnel {
+  total_applied: number;
+  applied: number;
+  talking: number;
+  interviewing: number;
+  offer: number;
+  rejected: number;
+  closed_other: number;
+}
+
 export interface HomeIndexProps {
   // The server's "today" ("2026-11-15"), so overdue never depends on the browser.
   today: string;
-  counts: Record<Status, number>;
+  // Where the whole search stands (see HomeController#funnel).
+  funnel: Funnel;
   follow_ups_due: Opportunity[];
+  stale_postings: Opportunity[];
   recent_activity: FeedActivity[];
 }
 

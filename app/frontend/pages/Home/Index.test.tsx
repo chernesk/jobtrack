@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import type { AnchorHTMLAttributes } from "react";
 import { vi } from "vitest";
 
-import { STATUSES, type HomeIndexProps, type Opportunity, type Status } from "../../types";
+import type { Funnel, HomeIndexProps, Opportunity, Status } from "../../types";
 import Index from "./Index";
 
 vi.mock("@inertiajs/react", () => ({
@@ -14,7 +14,12 @@ vi.mock("@inertiajs/react", () => ({
   }),
 }));
 
-function due(id: number, company: string, follow_up_on: string, status: Status): Opportunity {
+function opportunity(
+  id: number,
+  company: string,
+  status: Status,
+  overrides: Partial<Opportunity> = {},
+): Opportunity {
   return {
     id,
     company,
@@ -27,7 +32,7 @@ function due(id: number, company: string, follow_up_on: string, status: Status):
     pay_unit: null,
     url: null,
     contacted_on: null,
-    follow_up_on,
+    follow_up_on: null,
     notes: null,
     position: id,
     closed_reason: null,
@@ -37,72 +42,47 @@ function due(id: number, company: string, follow_up_on: string, status: Status):
     resume_version: null,
     contact_name: null,
     application_channel: null,
+    ...overrides,
   };
 }
 
-const EMPTY_COUNTS = Object.fromEntries(STATUSES.map((s) => [s, 0])) as Record<Status, number>;
+const EMPTY_FUNNEL: Funnel = {
+  total_applied: 0,
+  applied: 0,
+  talking: 0,
+  interviewing: 0,
+  offer: 0,
+  rejected: 0,
+  closed_other: 0,
+};
 
 function props(overrides: Partial<HomeIndexProps> = {}): HomeIndexProps {
   return {
     today: "2026-11-15",
-    counts: EMPTY_COUNTS,
+    funnel: EMPTY_FUNNEL,
     follow_ups_due: [],
+    stale_postings: [],
     recent_activity: [],
     ...overrides,
   };
 }
 
 describe("Home/Index (dashboard)", () => {
-  it("shows a count tile per status that links to the filtered list", () => {
-    render(<Index {...props({ counts: { ...EMPTY_COUNTS, talking: 4, offer: 1 } })} />);
-
-    const talking = screen.getByRole("link", { name: /Talking/ });
-    expect(talking).toHaveTextContent("4");
-    expect(talking).toHaveAttribute("href", "/opportunities?status=talking");
-    expect(screen.getByRole("link", { name: /Offer/ })).toHaveTextContent("1");
-    expect(screen.getByRole("link", { name: /Not contacted/ })).toHaveTextContent("0");
-  });
-
-  it("lists follow-ups due, saying how overdue each is", () => {
+  it("puts the work above the history", () => {
+    // Every section has content, so no empty-state titles join the headings.
     render(
       <Index
         {...props({
           follow_ups_due: [
-            due(1, "Wayne Textiles", "2026-11-13", "talking"),
-            due(2, "Hooli Maps", "2026-11-15", "contacted"),
+            opportunity(1, "Wayne Textiles", "talking", { follow_up_on: "2026-11-13" }),
           ],
-        })}
-      />,
-    );
-
-    const section = screen.getByRole("region", { name: "Follow-ups due" });
-    const items = within(section).getAllByRole("listitem");
-    expect(items.map((item) => item.textContent)).toEqual([
-      expect.stringContaining("2 days overdue"),
-      expect.stringContaining("Due today"),
-    ]);
-    expect(within(section).getByRole("link", { name: "Wayne Textiles" })).toHaveAttribute(
-      "href",
-      "/opportunities/1",
-    );
-  });
-
-  it("says so when there is nothing to follow up on", () => {
-    render(<Index {...props()} />);
-
-    expect(screen.getByText("Nothing to follow up on")).toBeInTheDocument();
-  });
-
-  it("shows recent activity with the company it belongs to", () => {
-    render(
-      <Index
-        {...props({
+          stale_postings: [opportunity(2, "Initech", "recommended")],
           recent_activity: [
             {
-              id: 9,
-              kind: "call",
+              id: 1,
+              kind: "note",
               occurred_on: "2026-11-12",
-              body: "Phone screen went well",
+              body: "Noted",
               opportunity: { id: 3, company: "Stark Robotics" },
             },
           ],
@@ -110,18 +90,172 @@ describe("Home/Index (dashboard)", () => {
       />,
     );
 
-    const section = screen.getByRole("region", { name: "Recent activity" });
-    expect(within(section).getByText("Phone screen went well")).toBeInTheDocument();
-    expect(within(section).getByText("Nov 12, 2026")).toBeInTheDocument();
-    expect(within(section).getByRole("link", { name: "Stark Robotics" })).toHaveAttribute(
-      "href",
-      "/opportunities/3",
-    );
+    const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+    expect(headings).toEqual([
+      "Search at a glance",
+      "Follow-ups due",
+      "Postings to re-check",
+      "Recent activity",
+    ]);
   });
 
-  it("shows an empty state when there is no activity", () => {
-    render(<Index {...props()} />);
+  describe("search at a glance", () => {
+    const funnel: Funnel = {
+      total_applied: 12,
+      applied: 5,
+      talking: 2,
+      interviewing: 1,
+      offer: 1,
+      rejected: 3,
+      closed_other: 4,
+    };
 
-    expect(screen.getByText("No activity yet")).toBeInTheDocument();
+    it("shows the total applied, then each stage, so you can see how far they got", () => {
+      render(<Index {...props({ funnel })} />);
+
+      const section = screen.getByRole("region", { name: "Search at a glance" });
+      expect(within(section).getByText("Applied in total")).toBeInTheDocument();
+      expect(within(section).getByText("12")).toBeInTheDocument();
+
+      expect(within(section).getByRole("link", { name: /Awaiting reply/ })).toHaveTextContent("5");
+      expect(within(section).getByRole("link", { name: /Talking/ })).toHaveTextContent("2");
+      expect(within(section).getByRole("link", { name: /Interviewing/ })).toHaveTextContent("1");
+      expect(within(section).getByRole("link", { name: /Offer/ })).toHaveTextContent("1");
+      expect(within(section).getByRole("link", { name: /Rejected/ })).toHaveTextContent("3");
+    });
+
+    it("links each stage to the list filtered to it", () => {
+      render(<Index {...props({ funnel })} />);
+
+      expect(screen.getByRole("link", { name: /Awaiting reply/ })).toHaveAttribute(
+        "href",
+        "/opportunities?status=applied",
+      );
+      expect(screen.getByRole("link", { name: /Interviewing/ })).toHaveAttribute(
+        "href",
+        "/opportunities?status=interviewing",
+      );
+      expect(screen.getByRole("link", { name: /Rejected/ })).toHaveAttribute(
+        "href",
+        "/opportunities?status=closed",
+      );
+    });
+
+    it("mentions closed-for-other-reasons apart from the total", () => {
+      render(<Index {...props({ funnel })} />);
+
+      expect(screen.getByText(/4 closed for other reasons/)).toBeInTheDocument();
+    });
+
+    it("leaves out that note when nothing was closed for other reasons", () => {
+      render(<Index {...props()} />);
+
+      expect(screen.queryByText(/closed for other reasons/)).not.toBeInTheDocument();
+    });
+
+    it("no longer shows tiles for the early stages or Closed", () => {
+      render(<Index {...props()} />);
+
+      expect(screen.queryByRole("link", { name: /Not contacted/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: /Recommended/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: /^0 Closed/ })).not.toBeInTheDocument();
+    });
+  });
+
+  describe("follow-ups due", () => {
+    it("lists them, saying how overdue each is", () => {
+      render(
+        <Index
+          {...props({
+            follow_ups_due: [
+              opportunity(1, "Wayne Textiles", "talking", { follow_up_on: "2026-11-13" }),
+              opportunity(2, "Hooli Maps", "contacted", { follow_up_on: "2026-11-15" }),
+            ],
+          })}
+        />,
+      );
+
+      const section = screen.getByRole("region", { name: "Follow-ups due" });
+      const items = within(section).getAllByRole("listitem");
+      expect(items.map((item) => item.textContent)).toEqual([
+        expect.stringContaining("2 days overdue"),
+        expect.stringContaining("Due today"),
+      ]);
+      expect(within(section).getByRole("link", { name: "Wayne Textiles" })).toHaveAttribute(
+        "href",
+        "/opportunities/1",
+      );
+    });
+
+    it("says so when there is nothing to follow up on", () => {
+      render(<Index {...props()} />);
+
+      expect(screen.getByText("Nothing to follow up on")).toBeInTheDocument();
+    });
+  });
+
+  describe("postings to re-check", () => {
+    it("lists stale postings, saying when each was last checked", () => {
+      render(
+        <Index
+          {...props({
+            stale_postings: [
+              opportunity(7, "Initech", "recommended", { last_verified_on: "2026-10-01" }),
+              opportunity(8, "Globex", "contacted", { last_verified_on: null }),
+            ],
+          })}
+        />,
+      );
+
+      const section = screen.getByRole("region", { name: "Postings to re-check" });
+      expect(within(section).getByRole("link", { name: "Initech" })).toHaveAttribute(
+        "href",
+        "/opportunities/7",
+      );
+      expect(within(section).getByText(/Last checked Oct 1, 2026/)).toBeInTheDocument();
+      expect(within(section).getByText(/Never checked/)).toBeInTheDocument();
+    });
+
+    it("says so when every posting is up to date", () => {
+      render(<Index {...props()} />);
+
+      expect(screen.getByText("Postings are up to date")).toBeInTheDocument();
+    });
+  });
+
+  describe("recent activity", () => {
+    it("shows one line per entry: what, where and when, without the body", () => {
+      render(
+        <Index
+          {...props({
+            recent_activity: [
+              {
+                id: 9,
+                kind: "call",
+                occurred_on: "2026-11-12",
+                body: "Phone screen went well",
+                opportunity: { id: 3, company: "Stark Robotics" },
+              },
+            ],
+          })}
+        />,
+      );
+
+      const section = screen.getByRole("region", { name: "Recent activity" });
+      expect(within(section).getByText("Call")).toBeInTheDocument();
+      expect(within(section).getByText("Nov 12, 2026")).toBeInTheDocument();
+      expect(within(section).getByRole("link", { name: "Stark Robotics" })).toHaveAttribute(
+        "href",
+        "/opportunities/3",
+      );
+      // The body lives on the opportunity's timeline, not on the dashboard.
+      expect(within(section).queryByText("Phone screen went well")).not.toBeInTheDocument();
+    });
+
+    it("shows an empty state when there is no activity", () => {
+      render(<Index {...props()} />);
+
+      expect(screen.getByText("No activity yet")).toBeInTheDocument();
+    });
   });
 });

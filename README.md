@@ -10,7 +10,7 @@ A small Rails 8 + React + TypeScript app for tracking a job search: a dashboard,
 
 It's a real tool I wanted for my own search, and a compact place to show Rails 8 and React/TypeScript working together. Rails still owns routing, auth, validations and the database. React replaces only the view layer, through Inertia, so there is no separate API to build and keep in sync.
 
-![The dashboard: counts by status, follow-ups due and recent activity](docs/screenshots/dashboard.png)
+![The dashboard: the search at a glance, follow-ups due, postings to re-check and recent activity](docs/screenshots/dashboard.png)
 
 ## Stack
 
